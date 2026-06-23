@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Profesyonel Göz Odak & Montaj Ölçüm Sistemi</title>
+<style>
+:root {
+  --bg-gradient: linear-gradient(135deg, #090a15, #121324);
+  --panel-bg: rgba(20, 22, 42, 0.75);
+  --border-color: rgba(255, 255, 255, 0.08);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --accent-primary: #2563eb;
+  --accent-success: #10b981;
+  --accent-warn: #f59e0b;
+  --accent-nose: #ff7800;
+  --accent-purple: #a855f7;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-gradient);
+  color: var(--text-primary);
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Tek Ekran Düzeni */
+.app-viewport {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Sol Taraf: Tam Kaplayan Kamera Alanı */
+.camera-section {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #04040a;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+#canvasWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#liveVideo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+#mainCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+
+/* GÜNEŞ OPTİK Karşılama Ekranı (BÜYÜTÜLDÜ) */
+#welcomeOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at center, #111328 0%, #04040a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#welcomeOverlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.welcome-content {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px; /* Öğeler arası boşluk genişletildi */
+  padding: 32px;
+  position: relative;
+}
+.cat-eye-svg {
+  width: 260px; /* 170px'ten 260px'e büyütüldü */
+  height: auto;
+  filter: drop-shadow(0 8px 24px rgba(255, 215, 0, 0.3));
+  animation: floatGently 3.5s ease-in-out infinite;
+}
+.welcome-title {
+  font-size: 52px; /* 34px'ten 52px'e büyütüldü */
+  font-weight: 800;
+  letter-spacing: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.title-text {
+  background: linear-gradient(135deg, #fff2a3 0%, #ffd700 50%, #cca100 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8));
+}
+.welcome-title .star {
+  font-size: 34px; /* 24px'ten 34px'e büyütüldü */
+  color: #ffd700;
+  text-shadow: 0 0 16px rgba(255, 215, 0, 0.95);
+  animation: pulseStar 1.5s ease-in-out infinite alternate;
+}
+.welcome-subtitle {
+  font-size: 16px; /* 13px'ten 16px'e büyütüldü */
+  color: var(--text-secondary);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.bg-star {
+  position: absolute;
+  color: rgba(255, 215, 0, 0.4);
+  font-size: 22px; /* 14px'ten 22px'e büyütüldü */
+  text-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+  pointer-events: none;
+}
+.star-1 { top: 10%; left: 10%; animation: floatGently 4s infinite alternate; }
+.star-2 { bottom: 15%; right: 5%; animation: floatGently 5s infinite alternate-reverse; }
+.star-3 { top: 5%; right: 15%; animation: floatGently 3.2s infinite alternate; }
+
+/* Mobil Cihazlar İçin Karşılama Ekranı Optimizasyonu */
+@media (max-width: 600px) {
+  .cat-eye-svg {
+    width: 190px;
+  }
+  .welcome-title {
+    font-size: 36px;
+    gap: 10px;
+  }
+  .welcome-title .star {
+    font-size: 24px;
+  }
+  .welcome-subtitle {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+}
+
+@keyframes floatGently {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes pulseStar {
+  0% { transform: scale(0.85); opacity: 0.6; }
+  100% { transform: scale(1.15); opacity: 1; }
+}
+
+/* Sağ Taraf: Kontrol ve Sonuç Paneli */
+.sidebar-section {
+  width: 360px;
+  min-width: 320px;
+  height: 100%;
+  background: rgba(14, 15, 30, 0.97);
+  border-left: 1px solid var(--border-color);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.4);
+}
+
+/* Başlık */
+.header-compact h1 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  background: linear-gradient(to right, #3b82f6, #10b981);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 2px;
+}
+.header-compact p {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Adım Göstergesi */
+.steps-indicator {
+  display: flex;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.step span {
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  font-size: 9px;
+}
+.step.active {
+  color: #3b82f6;
+}
+.step.active span {
+  background: #3b82f6;
+  color: #fff;
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.4);
+}
+
+/* Sonuç Paneli */
+#infoBar {
+  background: rgba(16, 185, 129, 0.06);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  border-radius: 12px;
+  padding: 14px;
+}
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.result-row.total {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #10b981;
+}
+.monocular-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.result-row.mono .val {
+  font-weight: bold;
+  color: #fff;
+}
+.ref-warn {
+  font-size: 12px;
+  color: var(--accent-warn);
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* Kontrol Kartı */
+.controls-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.checkbox-label input {
+  accent-color: var(--accent-primary);
+  width: 14px;
+  height: 14px;
+}
+
+/* Buton Tasarımları */
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+button {
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+button:hover:not(:disabled) {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.15);
+}
+button:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+#btnCam {
+  background: var(--accent-primary);
+  border-color: #3b82f6;
+}
+#btnCam:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+#btnSnap {
+  background: var(--accent-success);
+  border-color: #10b981;
+}
+#btnSnap:hover:not(:disabled) {
+  background: #047857;
+}
+.dual-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Konsol Log */
+#log {
+  background: #05060b;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 11px;
+  font-family: monospace;
+  color: #34d399;
+  height: 55px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  border: 1px solid var(--border-color);
+}
+
+/* Büyüteç Merceği (200x200 piksele büyütüldü) */
+#zoomBox {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  width: 200px;
+  height: 200px;
+  border: 3px solid var(--accent-primary);
+  border-radius: 50%;
+  background: #000;
+  display: none;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+  z-index: 10;
+  pointer-events: none;
+}
+#zoomCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#zoomLabel {
+  position: absolute;
+  bottom: 8px;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0,0,0,0.8);
+  padding: 3px;
+  text-transform: uppercase;
+}
+
+/* Kalite Analiz Kartı */
+#qualityCard {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 12px;
+  display: none;
+}
+.quality-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  margin-top: 4px;
+}
+.quality-val {
+  font-weight: 700;
+}
+
+/* Mobil Uyumlu Grid Bölünmesi */
+@media (max-width: 900px) {
+  .app-viewport {
+    flex-direction: column;
+  }
+  .camera-section {
+    flex: 1;
+    padding: 0;
+    height: 55%;
+  }
+  .sidebar-section {
+    width: 100%;
+    height: 45%;
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+    padding: 16px;
+    gap: 12px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app-viewport">
+  <!-- Kamera Bölümü -->
+  <div class="camera-section">
+    <div id="canvasWrap">
+      <video id="liveVideo" autoplay playsinline muted></video>
+      <canvas id="mainCanvas" tabindex="0"></canvas>
+      
+      <!-- GÜNEŞ OPTİK Karşılama Ekranı -->
+      <div id="welcomeOverlay">
+        <div class="welcome-content">
+          <!-- Dekoratif Yıldızlar -->
+          <span class="bg-star star-1">★</span>
+          <span class="bg-star star-2">★</span>
+          <span class="bg-star star-3">★</span>
+          
+          <!-- Cat-Eye Gözlük Çizimi -->
+          <svg class="cat-eye-svg" viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="solidGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffe082" />
+                <stop offset="50%" stop-color="#ffb300" />
+                <stop offset="100%" stop-color="#ff8f00" />
+              </linearGradient>
+            </defs>
+            <!-- Köprü -->
+            <path d="M 50 16 C 55 12, 65 12, 70 16" fill="none" stroke="url(#solidGold)" stroke-width="2.5" stroke-linecap="round" />
+            <!-- Sol Çerçeve (Çekik/Cat-Eye Tasarımı) -->
+            <path d="M 50 16 C 45 28, 20 32, 10 20 C 5 13, 5 6, 15 6 C 28 6, 45 12, 50 16 Z" fill="none" stroke="url(#solidGold)" stroke-width="2.5" stroke-linejoin="round" />
+            <!-- Sağ Çerçeve (Çekik/Cat-Eye Tasarımı) -->
+            <path d="M 70 16 C 75 28, 100 32, 110 20 C 115 13, 115 6, 105 6 C 92 6, 75 12, 70 16 Z" fill="none" stroke="url(#solidGold)" stroke-width="2.5" stroke-linejoin="round" />
+            <!-- Çekik Üst Detaylar -->
+            <path d="M 15 6 C 10 6, 5 9, 7 13 C 11 13, 14 9, 15 6" fill="url(#solidGold)" />
+            <path d="M 105 6 C 110 6, 115 9, 113 13 C 109 13, 106 9, 105 6" fill="url(#solidGold)" />
+          </svg>
+          
+          <h2 class="welcome-title">
+            <span class="star">★</span>
+            <span class="title-text">GÜNEŞ OPTİK</span>
+            <span class="star">★</span>
+          </h2>
+          <p class="welcome-subtitle">Profesyonel Göz Hizalama & Montaj Sistemi</p>
+        </div>
+      </div>
+
+      <!-- Kamera Üzerindeki Büyüteç Merceği -->
+      <div id="zoomBox">
+        <canvas id="zoomCanvas" width="200" height="200"></canvas>
+        <div id="zoomLabel">seçili göz</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sağ Panel Bölümü -->
+  <div class="sidebar-section">
+    <div class="header-compact">
+      <h1>👁️ Göz Odak & Montaj</h1>
+      <p>Hassas Monoküler PD & Yükseklik Ölçümü</p>
+    </div>
+
+    <!-- Adım Göstergesi -->
+    <div class="steps-indicator">
+      <div class="step active" id="step1"><span>1</span> Kamera</div>
+      <div class="step" id="step2"><span>2</span> Çekim</div>
+      <div class="step" id="step3"><span>3</span> Ayar</div>
+    </div>
+
+    <!-- Sonuç Paneli -->
+    <div id="infoBar">
+      <div class="ref-warn">Lütfen kamerayı başlatın veya bir fotoğraf / oturum dosyası yükleyin.</div>
+    </div>
+
+    <!-- Kalite Analiz Paneli -->
+    <div id="qualityCard">
+      <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">💡 Çevre ve Kalite Kontrolü</div>
+      <div class="quality-row">
+        <span>Işık Seviyesi:</span>
+        <span id="lblBrightness" class="quality-val" style="color: var(--accent-success);">Analiz ediliyor...</span>
+      </div>
+      <div class="quality-row">
+        <span>Görsel Netlik:</span>
+        <span id="lblContrast" class="quality-val" style="color: var(--accent-success);">Analiz ediliyor...</span>
+      </div>
+    </div>
+
+    <!-- Hassas Ayar Paneli (D-Pad) -->
+    <div id="fineTuneCard" class="controls-card" style="background: rgba(255, 255, 255, 0.02); display: none; flex-direction: column; gap: 8px; align-items: center;">
+      <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; width: 100%; text-align: center;">🎯 Hassas Ayar Tuşları</div>
+      
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 140px; margin: 0 auto;">
+        <div></div>
+        <button id="padUp" style="padding: 8px; font-size: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">▲</button>
+        <div></div>
+        <button id="padLeft" style="padding: 8px; font-size: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">◀</button>
+        <div style="display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: var(--text-secondary);" id="lblStep">0.5px</div>
+        <button id="padRight" style="padding: 8px; font-size: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">▶</button>
+        <div></div>
+        <button id="padDown" style="padding: 8px; font-size: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">▼</button>
+        <div></div>
+      </div>
+
+      <!-- Yakınlaştırma (Zoom) Kontrolü -->
+      <div style="width: 100%; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border-color); padding-top: 8px;">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary);">
+          <span>🔍 Yakınlaştırma (Zoom):</span>
+          <span id="lblZoom" style="font-weight: bold; color: var(--accent-success);">1.0x</span>
+        </div>
+        <input type="range" id="rngZoom" min="1.0" max="4.0" step="0.1" value="1.0" style="width: 100%; accent-color: var(--accent-primary); cursor: pointer;">
+        <button id="btnResetZoom" style="padding: 4px 8px; font-size: 10px; border-radius: 4px; width: 100%; background: rgba(255,255,255,0.03);">Görünümü Sıfırla (1.0x)</button>
+      </div>
+
+      <!-- Çap Belirleme Düğmesi -->
+      <button id="btnToggleCap" style="margin-top: 4px; width: 100%; padding: 8px; font-size: 11px; font-weight: bold; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fff; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s ease;">⭕ Çap Belirle (Kapalı)</button>
+
+      <!-- Oval Çap Belirleme Düğmesi -->
+      <button id="btnToggleOvalCap" style="margin-top: 4px; width: 100%; padding: 8px; font-size: 11px; font-weight: bold; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #fff; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s ease;">⬭ Oval Çap Belirle (Kapalı)</button>
+    </div>
+
+    <!-- Kontrol Kartı -->
+    <div class="controls-card">
+      <div style="margin-bottom: 4px;">
+        <label class="checkbox-label">
+          <input type="checkbox" id="chkTimer">
+          ⏱️ 3 Saniye Geri Sayım Kullan
+        </label>
+      </div>
+
+      <!-- Sürükleme Duyarlılığı Kontrolü -->
+      <div style="margin-bottom: 4px; display: flex; flex-direction: column; gap: 4px;">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary);">
+          <span>Sürükleme Hassaslığı:</span>
+          <span id="lblSensitivity" style="font-weight: bold; color: var(--accent-success);">1.0x</span>
+        </div>
+        <input type="range" id="rngSensitivity" min="0.1" max="1.5" step="0.1" value="1.0" style="width: 100%; accent-color: var(--accent-primary); cursor: pointer;">
+      </div>
+
+      <div class="btn-stack">
+        <div class="dual-row">
+          <button id="btnCam">📷 Kamerayı Aç</button>
+          <button id="btnToggleCam" style="background: rgba(255, 255, 255, 0.05); border-color: var(--border-color);" disabled>🔄 Kamerayı Çevir</button>
+        </div>
+        <button id="btnSnap" disabled>📸 Fotoğraf Çek (Space)</button>
+        <div class="dual-row">
+          <button id="btnReset" disabled>🔄 Yenile</button>
+          <button id="btnDownload" disabled>⬇️ İndir</button>
+        </div>
+        <div class="dual-row">
+          <button id="btnSaveSession" disabled style="background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.3);">💾 Oturumu Kaydet</button>
+          <button id="btnLoadFile" style="background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.3);">📂 Dosya Yükle</button>
+        </div>
+        <!-- Tam Ekran Düğmesi -->
+        <button id="btnFullscreen" style="background: rgba(255, 255, 255, 0.05); border-color: var(--border-color);">🖥️ Tam Ekran Yap</button>
+      </div>
+      <!-- Gizli Dosya Seçici -->
+      <input type="file" id="fileInput" accept="image/*, .json" style="display: none;">
+    </div>
+
+    <!-- Log Alanı -->
+    <div id="log">Hazır. "Kamerayı Aç" veya "Dosya Yükle"ye basın.</div>
+  </div>
+</div>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+const video      = document.getElementById('liveVideo');
+const wrap       = document.getElementById('canvasWrap');
+const mainCanvas = document.getElementById('mainCanvas');
+const ctx        = mainCanvas.getContext('2d');
+const zoomBox    = document.getElementById('zoomBox');
+const zoomCanvas = document.getElementById('zoomCanvas');
+const zoomCtx    = zoomCanvas.getContext('2d');
+const zoomLabel  = document.getElementById('zoomLabel');
+const welcomeOverlay = document.getElementById('welcomeOverlay');
+
+const btnCam         = document.getElementById('btnCam');
+const btnToggleCam   = document.getElementById('btnToggleCam');
+const btnSnap        = document.getElementById('btnSnap');
+const btnReset       = document.getElementById('btnReset');
+const btnDL          = document.getElementById('btnDownload');
+const btnSaveSession = document.getElementById('btnSaveSession');
+const btnLoadFile    = document.getElementById('btnLoadFile');
+const fileInput      = document.getElementById('fileInput');
+const btnFullscreen  = document.getElementById('btnFullscreen');
+
+// Hassas Ayar Elementleri
+const fineTuneCard   = document.getElementById('fineTuneCard');
+const padUp          = document.getElementById('padUp');
+const padDown        = document.getElementById('padDown');
+const padLeft        = document.getElementById('padLeft');
+const padRight       = document.getElementById('padRight');
+const btnToggleCap   = document.getElementById('btnToggleCap');
+const btnToggleOvalCap = document.getElementById('btnToggleOvalCap');
+
+// Sürükleme Hassaslığı
+const rngSens      = document.getElementById('rngSensitivity');
+const lblSens      = document.getElementById('lblSensitivity');
+
+// Yakınlaştırma (Zoom) Elementleri
+const rngZoom      = document.getElementById('rngZoom');
+const lblZoom      = document.getElementById('lblZoom');
+const btnResetZoom = document.getElementById('btnResetZoom');
+
+const infoBar      = document.getElementById('infoBar');
+const logEl        = document.getElementById('log');
+const chkTimer     = document.getElementById('chkTimer');
+const qualityCard  = document.getElementById('qualityCard');
+
+let stream = null, landmarker = null, liveRaf = null;
+let frozenImg = null, isFrozen = false;
+let selectedType = null, selectedIdx = null, drag = null;
+let dragSens = 1.0;
+const activeStep = 0.5; // Hassaslık adımı kalıcı olarak 0.5 piksel yapıldı
+let showDiameters = false; // Çap belirleme daireleri durumu
+let showOvalDiameters = false; // Oval çap belirleme durumu
+
+// Kamera Yönü Değişkenleri
+let currentFacingMode = 'environment'; // iPad üzerinde doğrudan arka kamera ('environment') ile açılır
+
+function shouldMirror() {
+  return currentFacingMode === 'user';
+}
+
+// Görünüm Yakınlaştırma & Kaydırma Değişkenleri
+let viewZoom = 1.0;
+let panX = 0;
+let panY = 0;
+
+// Çap Belirleme Daire Bilgileri (Opaklık 0.45'ten 0.65'e çıkarıldı)
+const diameterData = [
+  { size: 50, color: 'rgba(239, 68, 68, 0.65)', labelColor: '#f87171' },   // Kırmızı
+  { size: 55, color: 'rgba(249, 115, 22, 0.65)', labelColor: '#fb923c' },  // Turuncu
+  { size: 60, color: 'rgba(234, 179, 8, 0.65)', labelColor: '#facc15' },   // Sarı
+  { size: 65, color: 'rgba(16, 185, 129, 0.65)', labelColor: '#4ade80' },  // Yeşil
+  { size: 70, color: 'rgba(59, 130, 246, 0.65)', labelColor: '#60a5fa' },   // Mavi
+  { size: 75, color: 'rgba(168, 85, 247, 0.65)', labelColor: '#c084fc' }   // Mor
+];
+
+// Oval Çap Belirleme Bilgileri (Dikey ve Yatay Tanımları)
+const ovalDiameterData = [
+  { sizeV: 50, sizeH: 55, color: 'rgba(239, 68, 68, 0.65)', labelColor: '#f87171' },   // Kırmızı
+  { sizeV: 55, sizeH: 60, color: 'rgba(249, 115, 22, 0.65)', labelColor: '#fb923c' },  // Turuncu
+  { sizeV: 60, sizeH: 65, color: 'rgba(234, 179, 8, 0.65)', labelColor: '#facc15' },   // Sarı
+  { sizeV: 65, sizeH: 70, color: 'rgba(16, 185, 129, 0.65)', labelColor: '#4ade80' },  // Yeşil
+  { sizeV: 70, sizeH: 75, color: 'rgba(59, 130, 246, 0.65)', labelColor: '#60a5fa' }    // Mavi
+];
+
+let eyes = [
+  { x: 0, y: 0, label: 'Sol Göz (L)' },
+  { x: 0, y: 0, label: 'Sağ Göz (R)' }
+];
+let nose = { x: 0, y: 0, label: 'Burun Köprüsü' };
+
+let refs = [
+  { x: 0, y: 0, label: 'A' },
+  { x: 0, y: 0, label: 'B' }
+];
+
+let segHeights = [
+  { x: 0, y: 0, label: 'Sol Montaj Y.' },
+  { x: 0, y: 0, label: 'Sağ Montaj Y.' }
+];
+
+function log(msg) {
+  const t = new Date().toLocaleTimeString('tr');
+  logEl.textContent += '\n[' + t + '] ' + msg;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function getRefValue() {
+  return 100; // 10 cm = 100 mm (Sabit referans değeri)
+}
+
+function getSelectedPoint() {
+  if (selectedType === 'eye' && selectedIdx !== null) return eyes[selectedIdx];
+  if (selectedType === 'ref' && selectedIdx !== null) return refs[selectedIdx];
+  if (selectedType === 'seg' && selectedIdx !== null) return segHeights[selectedIdx];
+  if (selectedType === 'nose') return nose;
+  return null;
+}
+
+function eyeDist() { return Math.hypot(eyes[1].x - eyes[0].x, eyes[1].y - eyes[0].y); }
+function refDist()  { return Math.hypot(refs[1].x - refs[0].x, refs[1].y - refs[0].y); }
+
+function px2mm(px) {
+  const rd = refDist();
+  return rd < 1 ? null : (px / rd) * getRefValue();
+}
+
+function updateInfo() {
+  const px = eyeDist();
+  const mm = px2mm(px);
+  
+  if (mm !== null) {
+    let html = `
+      <div class="result-row total">
+        <span>👁️ Toplam PD (Gözler Arası):</span>
+        <span>${mm.toFixed(1)} mm</span>
+      </div>
+    `;
+    if (isFrozen) {
+      const leftPx  = Math.hypot(eyes[0].x - nose.x, eyes[0].y - nose.y);
+      const rightPx = Math.hypot(eyes[1].x - nose.x, eyes[1].y - nose.y);
+      const leftMm  = px2mm(leftPx);
+      const rightMm = px2mm(rightPx);
+
+      const leftHPx  = Math.abs(eyes[0].y - segHeights[0].y);
+      const rightHPx = Math.abs(eyes[1].y - segHeights[1].y);
+      const leftHMm  = px2mm(leftHPx);
+      const rightHMm = px2mm(rightHPx);
+      
+      html += `
+        <div class="monocular-results">
+          <div class="result-row mono">
+            <span>🟢 Sol Göz - Köprü:</span>
+            <span class="val">${leftMm.toFixed(1)} mm</span>
+          </div>
+          <div class="result-row mono">
+            <span>🔵 Sağ Göz - Köprü:</span>
+            <span class="val">${rightMm.toFixed(1)} mm</span>
+          </div>
+          <div class="result-row mono" style="margin-top: 4px; border-top: 1px dashed rgba(255,255,255,0.06); padding-top: 4px;">
+            <span>📐 Sol Montaj Yüksekliği:</span>
+            <span class="val" style="color: var(--accent-purple);">${leftHMm.toFixed(1)} mm</span>
+          </div>
+          <div class="result-row mono">
+            <span>📐 Sağ Montaj Yüksekliği:</span>
+            <span class="val" style="color: var(--accent-purple);">${rightHMm.toFixed(1)} mm</span>
+          </div>
+        </div>
+      `;
+    } else {
+      html += `<div class="ref-warn" style="color: #60a5fa;">Hizalamayı kilitlemek ve milimetrik ölçümleri hesaplamak için fotoğraf çekin.</div>`;
+    }
+    infoBar.innerHTML = html;
+  } else {
+    infoBar.innerHTML = `<div class="ref-warn">Hizalama algılanamadı. Referans noktalarını ayarlayın.</div>`;
+  }
+}
+
+function setStep(num) {
+  document.querySelectorAll('.step').forEach((el, idx) => {
+    if (idx + 1 === num) el.classList.add('active');
+    else el.classList.remove('active');
+  });
+}
+
+function plus(c, x, y, s, col, lw) {
+  c.save();
+  c.strokeStyle = col; c.lineWidth = lw / viewZoom;
+  c.shadowColor = '#000'; c.shadowBlur = 4 / viewZoom;
+  c.beginPath();
+  c.moveTo(x - s / viewZoom, y); c.lineTo(x + s / viewZoom, y);
+  c.moveTo(x, y - s / viewZoom); c.lineTo(x, y + s / viewZoom);
+  c.stroke(); c.restore();
+}
+
+// Karşılama Ekranını Gizleme
+function hideWelcome() {
+  if (welcomeOverlay) {
+    welcomeOverlay.classList.add('hidden');
+  }
+}
+
+// ── Boyut Yönetimi ve "Cover" Çizim Mantığı ──────────────────────────────
+function resizeCanvas() {
+  const W = wrap.clientWidth;
+  const H = wrap.clientHeight;
+  if (mainCanvas.width !== W || mainCanvas.height !== H) {
+    mainCanvas.width = W;
+    mainCanvas.height = H;
+  }
+}
+
+function initPoints() {
+  const W = mainCanvas.width;
+  const H = mainCanvas.height;
+  eyes[0].x = W * 0.35;
+  eyes[0].y = H * 0.5;
+  eyes[1].x = W * 0.65;
+  eyes[1].y = H * 0.5;
+  
+  nose.x = W * 0.5;
+  nose.y = H * 0.52;
+  
+  refs[0].x = W * 0.5 - 90;
+  refs[0].y = H * 0.22;
+  refs[1].x = W * 0.5 + 90;
+  refs[1].y = H * 0.22;
+
+  segHeights[0].x = eyes[0].x;
+  segHeights[0].y = eyes[0].y + 35;
+  segHeights[1].x = eyes[1].x;
+  segHeights[1].y = eyes[1].y + 35;
+}
+
+function drawVideoWithCover(vid, canvasW, canvasH, mirror, targetCtx = ctx) {
+  const imgW = vid.videoWidth;
+  const imgH = vid.videoHeight;
+  if (!imgW || !imgH) return;
+
+  const imgRatio = imgW / imgH;
+  const canvasRatio = canvasW / canvasH;
+
+  let sX, sY, sW, sH;
+
+  if (imgRatio > canvasRatio) {
+    sH = imgH;
+    sW = imgH * canvasRatio;
+    sX = (imgW - sW) / 2;
+    sY = 0;
+  } else {
+    sW = imgW;
+    sH = imgW / canvasRatio;
+    sX = 0;
+    sY = (imgH - sH) / 2;
+  }
+
+  targetCtx.save();
+  if (mirror) {
+    targetCtx.translate(canvasW, 0);
+    targetCtx.scale(-1, 1);
+  }
+  targetCtx.drawImage(vid, sX, sY, sW, sH, 0, 0, canvasW, canvasH);
+  targetCtx.restore();
+}
+
+function mapNormalizedToCanvas(nx, ny, canvasW, canvasH, mirror) {
+  const imgW = video.videoWidth || 640;
+  const imgH = video.videoHeight || 480;
+  const imgRatio = imgW / imgH;
+  const canvasRatio = canvasW / canvasH;
+
+  let sX, sY, sW, sH;
+
+  if (imgRatio > canvasRatio) {
+    sH = imgH;
+    sW = imgH * canvasRatio;
+    sX = (imgW - sW) / 2;
+    sY = 0;
+  } else {
+    sW = imgW;
+    sH = imgW / canvasRatio;
+    sX = 0;
+    sY = (imgH - sH) / 2;
+  }
+
+  const vx = nx * imgW;
+  const vy = ny * imgH;
+
+  let cx = ((vx - sX) / sW) * canvasW;
+  let cy = ((vy - sY) / sH) * canvasH;
+
+  if (mirror) {
+    cx = canvasW - cx;
+  }
+
+  return { x: cx, y: cy };
+}
+
+// ── Sürükleme Duyarlılığı Sürgüsü ─────────────────────────────────────
+rngSens.addEventListener('input', (e) => {
+  dragSens = parseFloat(e.target.value);
+  lblSens.textContent = dragSens.toFixed(1) + 'x';
+});
+
+// ── Dijital Yön Tuşları (D-Pad) Kontrolleri ────────────────────────────
+function moveSelected(dx, dy) {
+  if (!isFrozen) return;
+  const activePt = getSelectedPoint();
+  if (!activePt) return;
+  activePt.x += dx;
+  activePt.y += dy;
+  draw();
+}
+
+padUp.addEventListener('click', () => moveSelected(0, -activeStep));
+padDown.addEventListener('click', () => moveSelected(0, activeStep));
+padLeft.addEventListener('click', () => moveSelected(-activeStep, 0));
+padRight.addEventListener('click', () => moveSelected(activeStep, 0));
+
+// ── Çap Belirleme Düğmesi Mantığı ─────────────────────────────────────
+btnToggleCap.addEventListener('click', () => {
+  showDiameters = !showDiameters;
+  if (showDiameters) {
+    // Oval çap devredışı bırakılıyor
+    showOvalDiameters = false;
+    btnToggleOvalCap.textContent = '⬭ Oval Çap Belirle (Kapalı)';
+    btnToggleOvalCap.style.background = 'rgba(168, 85, 247, 0.15)';
+
+    btnToggleCap.textContent = '⭕ Çap Belirle (Açık)';
+    btnToggleCap.style.background = 'rgba(245, 158, 11, 0.4)';
+  } else {
+    btnToggleCap.textContent = '⭕ Çap Belirle (Kapalı)';
+    btnToggleCap.style.background = 'rgba(245, 158, 11, 0.15)';
+  }
+  draw();
+});
+
+// ── Oval Çap Belirleme Düğmesi Mantığı ─────────────────────────────────────
+btnToggleOvalCap.addEventListener('click', () => {
+  showOvalDiameters = !showOvalDiameters;
+  if (showOvalDiameters) {
+    // Normal dairesel çap devredışı bırakılıyor
+    showDiameters = false;
+    btnToggleCap.textContent = '⭕ Çap Belirle (Kapalı)';
+    btnToggleCap.style.background = 'rgba(245, 158, 11, 0.15)';
+
+    btnToggleOvalCap.textContent = '⬭ Oval Çap Belirle (Açık)';
+    btnToggleOvalCap.style.background = 'rgba(168, 85, 247, 0.4)';
+  } else {
+    btnToggleOvalCap.textContent = '⬭ Oval Çap Belirle (Kapalı)';
+    btnToggleOvalCap.style.background = 'rgba(168, 85, 247, 0.15)';
+  }
+  draw();
+});
+
+// ── Ortam Işığı ve Netlik Analiz Modülü ──────────────────────────────
+function checkQuality(c, w, h) {
+  if (w < 10 || h < 10) return { brightness: 120, contrast: 40 };
+  try {
+    const imgData = c.getImageData(0, 0, Math.min(w, 250), Math.min(h, 250));
+    const data = imgData.data;
+    let totalLum = 0;
+    let count = 0;
+    const step = 16; 
+    for (let i = 0; i < data.length; i += step) {
+      const r = data[i];
+      const g = data[i+1];
+      const b = data[i+2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      totalLum += lum;
+      count++;
+    }
+    const avgLum = totalLum / count;
+    
+    let sqDiffSum = 0;
+    for (let i = 0; i < data.length; i += step) {
+      const r = data[i];
+      const g = data[i+1];
+      const b = data[i+2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      sqDiffSum += Math.pow(lum - avgLum, 2);
+    }
+    const stdDev = Math.sqrt(sqDiffSum / count);
+    return { brightness: avgLum, contrast: stdDev };
+  } catch (e) {
+    return { brightness: 120, contrast: 40 };
+  }
+}
+
+function runQualityCheck() {
+  if (!mainCanvas) return;
+  const q = checkQuality(ctx, mainCanvas.width, mainCanvas.height);
+  const lblB = document.getElementById('lblBrightness');
+  const lblC = document.getElementById('lblContrast');
+  
+  if (qualityCard) qualityCard.style.display = 'block';
+  
+  if (lblB) {
+    if (q.brightness < 45) {
+      lblB.textContent = 'Çok Karanlık ⚠️';
+      lblB.style.color = 'var(--accent-warn)';
+    } else if (q.brightness > 215) {
+      lblB.textContent = 'Çok Parlak ⚠️';
+      lblB.style.color = 'var(--accent-warn)';
+    } else {
+      lblB.textContent = 'İyi ✓';
+      lblB.style.color = 'var(--accent-success)';
+    }
+  }
+  
+  if (lblC) {
+    if (q.contrast < 15) {
+      lblC.textContent = 'Düşük / Bulanık ⚠️';
+      lblC.style.color = 'var(--accent-warn)';
+    } else {
+      lblC.textContent = 'Net ✓';
+      lblC.style.color = 'var(--accent-success)';
+    }
+  }
+}
+
+// ── Çizim Fonksiyonları ──────────────────────────────────────────────
+function draw() {
+  const W = mainCanvas.width, H = mainCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.save();
+  // Kaydırma ve Yakınlaştırma değerlerini uyguluyoruz
+  ctx.translate(panX, panY);
+  ctx.scale(viewZoom, viewZoom);
+
+  if (isFrozen && frozenImg) {
+    ctx.drawImage(frozenImg, 0, 0, W, H);
+  } else if (video.readyState >= 2) {
+    drawVideoWithCover(video, W, H, shouldMirror());
+  } else {
+    ctx.fillStyle = '#04040a';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  drawOverlays();
+  ctx.restore();
+}
+
+function drawOverlays() {
+  const W = mainCanvas.width, H = mainCanvas.height;
+
+  // Dairesel Çap Belirleme
+  if (isFrozen && showDiameters) {
+    const rDist = refDist();
+    if (rDist > 10) {
+      eyes.forEach(e => {
+        diameterData.forEach(d => {
+          const radiusPx = d.size * (rDist / 200);
+          
+          // Daire Çizimi
+          ctx.save();
+          ctx.strokeStyle = d.color;
+          ctx.lineWidth = 1.3 / viewZoom;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, radiusPx, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Etiket Ekleme
+          const angle = -Math.PI / 4; 
+          const lx = e.x + radiusPx * Math.cos(angle);
+          const ly = e.y + radiusPx * Math.sin(angle);
+
+          ctx.save();
+          ctx.fillStyle = d.labelColor;
+          ctx.font = 'bold ' + (11 / viewZoom) + 'px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = '#000000';
+          ctx.shadowBlur = 4 / viewZoom;
+          ctx.fillText(d.size, lx + 2 / viewZoom, ly);
+          ctx.restore();
+        });
+      });
+    }
+  }
+
+  // Oval Çap Belirleme (Dikey x Yatay Elips Çizimleri)
+  if (isFrozen && showOvalDiameters) {
+    const rDist = refDist();
+    if (rDist > 10) {
+      eyes.forEach(e => {
+        ovalDiameterData.forEach(d => {
+          // rDist / 200 değeri yarıçapa denk gelir (Çap / 2 * rDist / 100)
+          const radiusXPx = d.sizeH * (rDist / 200); // Yatay Yarıçap (X ekseni)
+          const radiusYPx = d.sizeV * (rDist / 200); // Dikey Yarıçap (Y ekseni)
+          
+          // Oval Elips Çizimi
+          ctx.save();
+          ctx.strokeStyle = d.color;
+          ctx.lineWidth = 1.3 / viewZoom;
+          ctx.beginPath();
+          // ctx.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle)
+          ctx.ellipse(e.x, e.y, radiusXPx, radiusYPx, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Oval Kenarına Etiket Ekleme (45 derecelik açıda)
+          const angle = -Math.PI / 4; 
+          const lx = e.x + radiusXPx * Math.cos(angle);
+          const ly = e.y + radiusYPx * Math.sin(angle);
+
+          ctx.save();
+          ctx.fillStyle = d.labelColor;
+          ctx.font = 'bold ' + (11 / viewZoom) + 'px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = '#000000';
+          ctx.shadowBlur = 4 / viewZoom;
+          // Yatay x Dikey şeklinde etiket yazdırılıyor (Örn: 55x50)
+          ctx.fillText(d.sizeH + 'x' + d.sizeV, lx + 2 / viewZoom, ly);
+          ctx.restore();
+        });
+      });
+    }
+  }
+
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = 'rgba(234, 179, 8, 0.8)';
+  ctx.lineWidth = 1.8 / viewZoom;
+  ctx.beginPath();
+  ctx.moveTo(refs[0].x, refs[0].y);
+  ctx.lineTo(refs[1].x, refs[1].y);
+  ctx.stroke();
+  ctx.restore();
+
+  // Köprü bağlantı çizgileri canlı akışta da çizilir (Daha iyi kullanıcı deneyimi için)
+  ctx.save();
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = 'rgba(255, 120, 0, 0.5)';
+  ctx.lineWidth = 1.5 / viewZoom;
+  ctx.beginPath();
+  ctx.moveTo(eyes[0].x, eyes[0].y);
+  ctx.lineTo(nose.x, nose.y);
+  ctx.lineTo(eyes[1].x, eyes[1].y);
+  ctx.stroke();
+  ctx.restore();
+
+  refs.forEach((r, i) => {
+    const isSel = isFrozen && selectedType === 'ref' && selectedIdx === i;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, 11 / viewZoom, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255, 224, 0, 0.45)'; 
+    ctx.fill();
+    ctx.strokeStyle = isSel ? 'rgba(0, 212, 255, 0.9)' : 'rgba(153, 119, 0, 0.7)';
+    ctx.lineWidth = (isSel ? 3 : 1.5) / viewZoom;
+    ctx.stroke();
+    
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2 / viewZoom;
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 2 / viewZoom;
+    ctx.beginPath();
+    ctx.moveTo(r.x, r.y - 7 / viewZoom);
+    ctx.lineTo(r.x, r.y + 7 / viewZoom);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#ffe000';
+    ctx.font = 'bold ' + (11 / viewZoom) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 3 / viewZoom;
+    ctx.fillText(i === 0 ? 'A' : 'B', r.x, r.y + 22 / viewZoom);
+    ctx.shadowBlur = 0;
+  });
+
+  const mx = (refs[0].x+refs[1].x)/2;
+  const my = Math.min(refs[0].y, refs[1].y) - 15 / viewZoom;
+  ctx.fillStyle = '#ffe000';
+  ctx.font = 'bold ' + (12 / viewZoom) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#000'; ctx.shadowBlur = 4 / viewZoom;
+  ctx.fillText('10 cm', mx, my);
+  ctx.shadowBlur = 0;
+
+  // Burun Köprüsü canli akışta da çizilir ve yüzü takip eder
+  const isSelNose = isFrozen && selectedType === 'nose';
+  const nCol = isSelNose ? '#ffaa00' : '#ff7800';
+  ctx.beginPath();
+  ctx.arc(nose.x, nose.y, 9 / viewZoom, 0, Math.PI*2);
+  ctx.fillStyle = nCol;
+  ctx.fill();
+  ctx.strokeStyle = isSelNose ? '#00d4ff' : '#cc3300';
+  ctx.lineWidth = (isSelNose ? 3 : 1.5) / viewZoom;
+  ctx.stroke();
+  plus(ctx, nose.x, nose.y, 5, '#ffffff', 1.5);
+  ctx.fillStyle = nCol;
+  ctx.font = 'bold ' + (11 / viewZoom) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('KÖPRÜ', nose.x, nose.y + 22 / viewZoom);
+
+  eyes.forEach((e, i) => {
+    const isSel = isFrozen && selectedType === 'eye' && selectedIdx === i;
+    const col = isSel ? '#00d4ff' : '#00ff99';
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, 13 / viewZoom, 0, Math.PI*2);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = (isSel ? 3 : 2) / viewZoom;
+    ctx.stroke();
+    plus(ctx, e.x, e.y, 8, col, isSel ? 2 : 1.5);
+    ctx.fillStyle = col;
+    ctx.font = 'bold ' + (11 / viewZoom) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(e.label, e.x, e.y + 26 / viewZoom);
+  });
+
+  // Montaj Yükseklikleri canli akışta da çizilir ve gözleri takip eder
+  segHeights.forEach((s, i) => {
+    const isSelSeg = isFrozen && selectedType === 'seg' && selectedIdx === i;
+    const col = isSelSeg ? '#00d4ff' : 'rgba(168, 85, 247, 0.8)'; 
+
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = (isSelSeg ? 2.5 : 1.5) / viewZoom;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(s.x - 22 / viewZoom, s.y);
+    ctx.lineTo(s.x + 22 / viewZoom, s.y);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 5 / viewZoom, 0, Math.PI*2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1 / viewZoom;
+    ctx.stroke();
+
+    ctx.fillStyle = col;
+    ctx.font = 'bold ' + (10 / viewZoom) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 3 / viewZoom;
+    ctx.fillText(s.label, s.x, s.y + 16 / viewZoom);
+    ctx.shadowBlur = 0;
+  });
+
+  updateInfo();
+  drawZoom();
+}
+
+function drawZoom() {
+  const activePt = getSelectedPoint();
+  if (!isFrozen || !activePt || !frozenImg) {
+    zoomBox.style.display = 'none'; return;
+  }
+  zoomBox.style.display = 'block';
+  
+  const ZW = zoomCanvas.width, ZH = zoomCanvas.height;
+  const src = 50; // Detay alanını biraz daha genişletmek için 44'ten 50'ye yükseltildi
+  zoomCtx.clearRect(0, 0, ZW, ZH);
+  
+  zoomCtx.imageSmoothingEnabled = false;
+  zoomCtx.drawImage(frozenImg, activePt.x - src/2, activePt.y - src/2, src, src, 0, 0, ZW, ZH);
+  
+  const cx = ZW/2, cy = ZH/2, cs = 22; // Mercek büyüdüğü için artı gösterge çizgileri büyütüldü
+  let color = '#00d4ff';
+  if (selectedType === 'ref') color = '#ffe000';
+  if (selectedType === 'nose') color = '#ff7800';
+  if (selectedType === 'eye') color = '#00ff99';
+  if (selectedType === 'seg') color = '#a855f7';
+  
+  zoomCtx.strokeStyle = color; zoomCtx.lineWidth = 2.5;
+  zoomCtx.shadowColor = '#000'; zoomCtx.shadowBlur = 3;
+  zoomCtx.beginPath();
+  zoomCtx.moveTo(cx-cs,cy); zoomCtx.lineTo(cx+cs,cy);
+  zoomCtx.moveTo(cx,cy-cs); zoomCtx.lineTo(cx,cy+cs);
+  zoomCtx.stroke();
+  
+  zoomCtx.beginPath();
+  zoomCtx.arc(cx, cy, 24, 0, Math.PI*2); // Dış halka yarıçapı 18'den 24'e çıkarıldı
+  zoomCtx.strokeStyle = color; zoomCtx.lineWidth = 1;
+  zoomCtx.stroke();
+  
+  let txt = '';
+  if (selectedType === 'eye') txt = eyes[selectedIdx].label;
+  else if (selectedType === 'ref') txt = 'Referans ' + (selectedIdx === 0 ? 'A' : 'B');
+  else if (selectedType === 'nose') txt = 'Köprü';
+  else if (selectedType === 'seg') txt = segHeights[selectedIdx].label;
+  
+  zoomLabel.textContent = txt;
+}
+
+// ── MediaPipe ──────────────────────────────────────────────────────────
+const LEFT_IRIS  = [473,474,475,476,477];
+const RIGHT_IRIS = [468,469,470,471,472];
+
+async function loadModel() {
+  if (landmarker) return;
+  log('Yapay zeka modülü yükleniyor...');
+  try {
+    const vision = await FilesetResolver.forVisionTasks(
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+    );
+    landmarker = await FaceLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+        delegate: 'CPU'
+      },
+      runningMode: 'VIDEO', numFaces: 2,
+      outputFaceBlendshapes: false, outputFacialTransformationMatrixes: false
+    });
+    log('Modül hazır ✓ Fotoğraf çekebilir veya yükleyebilirsiniz.');
+    btnSnap.disabled = false;
+  } catch(e) { log('MODEL HATASI: ' + e.message); }
+}
+
+function startLive() {
+  // Mükerrer requestAnimationFrame döngülerini temizleyerek performansı koruruz
+  if (liveRaf) {
+    cancelAnimationFrame(liveRaf);
+    liveRaf = null;
+  }
+
+  isFrozen = false; frozenImg = null; selectedType = null; selectedIdx = null;
+  btnSaveSession.disabled = true;
+  fineTuneCard.style.display = 'none';
+  setStep(2);
+  let lastTs = -1;
+  let frameCount = 0;
+  
+  // Yakınlaştırma sıfırlanıyor
+  viewZoom = 1.0;
+  panX = 0;
+  panY = 0;
+
+  function frame(ts) {
+    if (isFrozen) return;
+    
+    resizeCanvas();
+    const W = mainCanvas.width, H = mainCanvas.height;
+    
+    if (video.readyState >= 2) {
+      drawVideoWithCover(video, W, H, shouldMirror());
+      frameCount++;
+      if (frameCount % 15 === 0) {
+        runQualityCheck();
+      }
+    } else {
+      ctx.fillStyle = '#04040a';
+      ctx.fillRect(0, 0, W, H);
+    }
+    
+    if (landmarker && video.readyState >= 2 && ts !== lastTs) {
+      lastTs = ts;
+      try {
+        const res = landmarker.detectForVideo(video, ts);
+        const faces = res.faceLandmarks || [];
+        if (faces.length > 0) {
+          const lm = faces[0];
+          // Gözler için sürekli iris takibi
+          const L = mapNormalizedToCanvas(lm[LEFT_IRIS[0]].x, lm[LEFT_IRIS[0]].y, W, H, shouldMirror());
+          const R = mapNormalizedToCanvas(lm[RIGHT_IRIS[0]].x, lm[RIGHT_IRIS[0]].y, W, H, shouldMirror());
+          eyes[0] = {...eyes[0], x: L.x, y: L.y};
+          eyes[1] = {...eyes[1], x: R.x, y: R.y};
+
+          // Köprü (Burun) için 168. indeksli glabella/burun kemiği noktasını anlık takip ederiz
+          const noseLM = lm[168];
+          if (noseLM) {
+            const N = mapNormalizedToCanvas(noseLM.x, noseLM.y, W, H, shouldMirror());
+            nose.x = N.x;
+            nose.y = N.y;
+          } else {
+            nose.x = (L.x + R.x) / 2;
+            nose.y = (L.y + R.y) / 2 + 6;
+          }
+
+          // Montaj yükseklik çizgileri canlı olarak göz takibi ile hizalanır
+          segHeights[0].x = eyes[0].x;
+          segHeights[0].y = eyes[0].y + 35;
+          segHeights[1].x = eyes[1].x;
+          segHeights[1].y = eyes[1].y + 35;
+        }
+      } catch(_) {}
+    }
+    
+    drawOverlays();
+    liveRaf = requestAnimationFrame(frame);
+  }
+  liveRaf = requestAnimationFrame(frame);
+}
+
+// ── Kamera Açılması ──────────────────────────────────────────────────────
+btnCam.addEventListener('click', async () => {
+  log('Kamera erişim yetkisi talep ediliyor...');
+  try {
+    // iPad'de en net ana kamerayı seçmek ve Full HD çözünürlük elde etmek için 1920x1080 talep edilir
+    stream = await navigator.mediaDevices.getUserMedia({ 
+      video: { 
+        width: { ideal: 1920 }, 
+        height: { ideal: 1080 }, 
+        facingMode: { ideal: currentFacingMode },
+        focusMode: { ideal: 'continuous' }
+      }, 
+      audio: false 
+    });
+    video.srcObject = stream;
+    await new Promise(r => video.addEventListener('loadedmetadata', r, {once:true}));
+    
+    setTimeout(async () => {
+      resizeCanvas();
+      initPoints();
+      log('Kamera aktifleşti: ' + video.videoWidth + 'x' + video.videoHeight);
+      btnCam.disabled = true;
+      btnToggleCam.disabled = false;
+      await loadModel();
+      startLive();
+      
+      // Kamera açılınca karşılama ekranını kaldır
+      hideWelcome();
+    }, 100);
+  } catch(e) { log('KAMERA HATASI: ' + e.message); }
+});
+
+// ── Kamerayı Çevirme İşlemi (Ön/Arka Geçişi) ───────────────────────────
+btnToggleCam.addEventListener('click', async () => {
+  if (!stream) return;
+  // Mevcut kamera akışını durdur
+  stream.getTracks().forEach(track => track.stop());
+  
+  // Yönü değiştir
+  currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+  log(`Kamera yönü değiştiriliyor: ${currentFacingMode === 'user' ? 'Ön (Selfie)' : 'Arka Kamera'}`);
+  
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ 
+      video: { 
+        width: { ideal: 1920 }, 
+        height: { ideal: 1080 }, 
+        facingMode: { ideal: currentFacingMode },
+        focusMode: { ideal: 'continuous' }
+      }, 
+      audio: false 
+    });
+    video.srcObject = stream;
+    await new Promise(r => video.addEventListener('loadedmetadata', r, {once:true}));
+    
+    resizeCanvas();
+    initPoints();
+    
+    if (isFrozen) {
+      isFrozen = false;
+      frozenImg = null;
+      fineTuneCard.style.display = 'none';
+    }
+    startLive();
+  } catch (e) {
+    log('KAMERA ÇEVİRME HATASI: ' + e.message);
+    // Hata durumunda yön durumunu eski haline getir
+    currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+  }
+});
+
+function triggerFlash() {
+  const flash = document.createElement('div');
+  flash.style.position = 'absolute';
+  flash.style.top = '0'; flash.style.left = '0';
+  flash.style.width = '100%'; flash.style.height = '100%';
+  flash.style.backgroundColor = '#fff';
+  flash.style.opacity = '1';
+  flash.style.zIndex = '9999';
+  flash.style.transition = 'opacity 0.4s ease-out';
+  wrap.appendChild(flash);
+  setTimeout(() => {
+    flash.style.opacity = '0';
+    setTimeout(() => flash.remove(), 400);
+  }, 50);
+}
+
+async function freezeSnap() {
+  if (!landmarker || isFrozen) return;
+  if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = null; }
+  
+  triggerFlash();
+  log('Fotoğraf analiz ediliyor...');
+
+  const W = mainCanvas.width, H = mainCanvas.height;
+  
+  const cleanCapture = document.createElement('canvas');
+  cleanCapture.width = W;
+  cleanCapture.height = H;
+  const cCtx = cleanCapture.getContext('2d');
+  
+  if (video.readyState >= 2) {
+    drawVideoWithCover(video, W, H, shouldMirror(), cCtx);
+  }
+  
+  frozenImg = await createImageBitmap(cleanCapture);
+
+  await landmarker.setOptions({runningMode:'IMAGE'});
+  let dets;
+  try { dets = landmarker.detect(frozenImg); } catch(e) { dets = {faceLandmarks:[]}; }
+  await landmarker.setOptions({runningMode:'VIDEO'});
+
+  const faces = dets.faceLandmarks || [];
+  if (faces.length > 0) {
+    const lm = faces[0];
+    const L = { x: lm[LEFT_IRIS[0]].x * W, y: lm[LEFT_IRIS[0]].y * H };
+    const R = { x: lm[RIGHT_IRIS[0]].x * W, y: lm[RIGHT_IRIS[0]].y * H };
+    eyes[0] = {...eyes[0], x: L.x, y: L.y};
+    eyes[1] = {...eyes[1], x: R.x, y: R.y};
+    
+    // Dondurulan resim için burun köprüsü hizalama kontrolü
+    const noseLM = lm[168];
+    if (noseLM) {
+      const N = { x: noseLM.x * W, y: noseLM.y * H };
+      nose.x = N.x;
+      nose.y = N.y;
+    } else {
+      nose.x = (L.x + R.x) / 2;
+      nose.y = (L.y + R.y) / 2 + 6; 
+    }
+    log('Göz ve köprü konumları başarıyla kilitlendi.');
+  } else {
+    nose.x = (eyes[0].x + eyes[1].x) / 2;
+    nose.y = (eyes[0].y + eyes[1].y) / 2;
+    log('Yüz hatları algılanamadı. Noktaları manuel hizalayabilirsiniz.');
+  }
+
+  segHeights[0].x = eyes[0].x;
+  segHeights[0].y = eyes[0].y + 35;
+  segHeights[1].x = eyes[1].x;
+  segHeights[1].y = eyes[1].y + 35;
+
+  isFrozen = true;
+  btnSnap.disabled = true; btnReset.disabled = false; btnDL.disabled = false; btnSaveSession.disabled = false;
+  btnToggleCam.disabled = true; // Fotoğraf çekildiğinde kamera yönü değiştirmeyi pasif et
+  fineTuneCard.style.display = 'flex';
+  setStep(3);
+  
+  selectedType = 'eye';
+  selectedIdx = 0;
+  mainCanvas.focus();
+  runQualityCheck(); 
+  
+  // Yakınlaştırma değerlerini sıfırlıyoruz
+  viewZoom = 1.0;
+  panX = 0;
+  panY = 0;
+  rngZoom.value = 1.0;
+  lblZoom.textContent = '1.0x';
+
+  draw();
+}
+
+btnSnap.addEventListener('click', () => {
+  if (!chkTimer.checked) {
+    freezeSnap();
+    return;
+  }
+  
+  btnSnap.disabled = true;
+  let count = 3;
+  const countEl = document.createElement('div');
+  countEl.style.position = 'absolute';
+  countEl.style.top = '0'; countEl.style.left = '0';
+  countEl.style.width = '100%'; countEl.style.height = '100%';
+  countEl.style.background = 'rgba(0,0,0,0.6)';
+  countEl.style.display = 'flex';
+  countEl.style.flexDirection = 'column';
+  countEl.style.alignItems = 'center';
+  countEl.style.justifyContent = 'center';
+  countEl.style.zIndex = '10';
+  countEl.style.color = '#00d4ff';
+  countEl.style.fontSize = '80px';
+  countEl.style.fontWeight = 'bold';
+  countEl.style.textShadow = '0 0 20px rgba(0,212,255,0.7)';
+  
+  const labelEl = document.createElement('div');
+  labelEl.style.fontSize = '14px';
+  labelEl.style.color = '#eee';
+  labelEl.style.marginTop = '10px';
+  labelEl.textContent = 'KIMILDAMAYIN...';
+  countEl.appendChild(labelEl);
+  
+  const span = document.createElement('span');
+  span.textContent = count;
+  countEl.insertBefore(span, labelEl);
+  wrap.appendChild(countEl);
+  
+  const timer = setInterval(() => {
+    count--;
+    if (count > 0) {
+      span.textContent = count;
+    } else {
+      clearInterval(timer);
+      countEl.remove();
+      freezeSnap();
+    }
+  }, 1000);
+});
+
+btnReset.addEventListener('click', async () => {
+  isFrozen = false; frozenImg = null; selectedType = null; selectedIdx = null;
+  showDiameters = false; // Çap belirleme resetlendi
+  showOvalDiameters = false; // Oval çap sıfırlandı
+  btnToggleCap.textContent = '⭕ Çap Belirle (Kapalı)';
+  btnToggleCap.style.background = 'rgba(245, 158, 11, 0.15)';
+  btnToggleOvalCap.textContent = '⬭ Oval Çap Belirle (Kapalı)';
+  btnToggleOvalCap.style.background = 'rgba(168, 85, 247, 0.15)';
+  
+  btnSnap.disabled = false; btnReset.disabled = true; btnDL.disabled = true; btnSaveSession.disabled = true;
+  btnToggleCam.disabled = false; // Yenilendiğinde kamera çevirme düğmesini tekrar aktif et
+  zoomBox.style.display = 'none';
+  fineTuneCard.style.display = 'none';
+  
+  viewZoom = 1.0;
+  panX = 0;
+  panY = 0;
+  rngZoom.value = 1.0;
+  lblZoom.textContent = '1.0x';
+
+  if (landmarker) {
+    await landmarker.setOptions({runningMode:'VIDEO'});
+  }
+  log('Sıfırlandı. Canlı önizleme aktif.');
+  startLive();
+});
+
+btnDL.addEventListener('click', () => {
+  // Kaydetmeden önce sıfırlayıp tam ölçekte çizdiriyoruz
+  const prevZoom = viewZoom;
+  const prevPanX = panX;
+  const prevPanY = panY;
+  viewZoom = 1.0;
+  panX = 0;
+  panY = 0;
+  draw();
+
+  const a = document.createElement('a');
+  a.href = mainCanvas.toDataURL('image/png');
+  a.download = 'odak_olcum_' + Date.now() + '.png';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  log('Sonuç resmi indirildi.');
+
+  // Eski zoom durumunu geri yüklüyoruz
+  viewZoom = prevZoom;
+  panX = prevPanX;
+  panY = prevPanY;
+  draw();
+});
+
+// Window Resize olayını yakalama
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  draw();
+});
+
+// ── Oturum Kaydetme ve Dosya Yükleme Fonksiyonları ──────────────────
+btnSaveSession.addEventListener('click', () => {
+  if (!isFrozen || !frozenImg) return;
+
+  const prevZoom = viewZoom;
+  const prevPanX = panX;
+  const prevPanY = panY;
+  viewZoom = 1.0;
+  panX = 0;
+  panY = 0;
+
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = mainCanvas.width;
+  tempCanvas.height = mainCanvas.height;
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCtx.drawImage(frozenImg, 0, 0);
+  const base64Img = tempCanvas.toDataURL('image/png');
+
+  const session = {
+    eyes,
+    nose,
+    refs,
+    segHeights,
+    image: base64Img,
+    canvasWidth: mainCanvas.width,
+    canvasHeight: mainCanvas.height
+  };
+
+  const blob = new Blob([JSON.stringify(session, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'goz_odak_oturum_' + Date.now() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  log('Oturum verisi (.json) başarıyla kaydedildi.');
+
+  viewZoom = prevZoom;
+  panX = prevPanX;
+  panY = prevPanY;
+  draw();
+});
+
+btnLoadFile.addEventListener('click', () => {
+  fileInput.click();
+});
+
+fileInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  log('Yüklenen dosya işleniyor: ' + file.name);
+
+  if (!landmarker) {
+    await loadModel();
+  }
+
+  // Yakınlaştırmayı sıfırlıyoruz
+  viewZoom = 1.0;
+  panX = 0;
+  panY = 0;
+  rngZoom.value = 1.0;
+  lblZoom.textContent = '1.0x';
+
+  if (file.name.endsWith('.json')) {
+    // JSON Oturumu Yükleme
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const session = JSON.parse(event.target.result);
+        if (!session.image || !session.eyes) {
+          throw new Error('Geçersiz oturum dosyası yapısı.');
+        }
+
+        const img = new Image();
+        img.onload = async () => {
+          resizeCanvas();
+          const W = mainCanvas.width, H = mainCanvas.height;
+          
+          const scaleX = W / (session.canvasWidth || W);
+          const scaleY = H / (session.canvasHeight || H);
+
+          eyes = session.eyes.map(pt => ({ ...pt, x: pt.x * scaleX, y: pt.y * scaleY }));
+          refs = session.refs.map(pt => ({ ...pt, x: pt.x * scaleX, y: pt.y * scaleY }));
+          segHeights = session.segHeights.map(pt => ({ ...pt, x: pt.x * scaleX, y: pt.y * scaleY }));
+          nose = { ...session.nose, x: session.nose.x * scaleX, y: session.nose.y * scaleY };
+
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = W;
+          tempCanvas.height = H;
+          const tCtx = tempCanvas.getContext('2d');
+          tCtx.drawImage(img, 0, 0, W, H);
+          frozenImg = await createImageBitmap(tempCanvas);
+
+          isFrozen = true;
+          btnSnap.disabled = true;
+          btnReset.disabled = false;
+          btnDL.disabled = false;
+          btnSaveSession.disabled = false;
+          btnToggleCam.disabled = true;
+          fineTuneCard.style.display = 'flex';
+          setStep(3);
+
+          selectedType = 'eye';
+          selectedIdx = 0;
+          mainCanvas.focus();
+          
+          runQualityCheck();
+          draw();
+          hideWelcome(); // Görsel yüklenince karşılama ekranını kapat
+          log('Kayıtlı oturum başarıyla geri yüklendi.');
+        };
+        img.src = session.image;
+      } catch (err) {
+        log('HATA: Oturum yüklenemedi. ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  } else {
+    // Ham Fotoğraf Yükleme
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const img = new Image();
+      img.onload = async () => {
+        resizeCanvas();
+        const W = mainCanvas.width, H = mainCanvas.height;
+        
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = W;
+        tempCanvas.height = H;
+        const tCtx = tempCanvas.getContext('2d');
+        
+        const imgW = img.width;
+        const imgH = img.height;
+        const imgRatio = imgW / imgH;
+        const canvasRatio = W / H;
+        let sX, sY, sW, sH;
+        if (imgRatio > canvasRatio) {
+          sH = imgH;
+          sW = imgH * canvasRatio;
+          sX = (imgW - sW) / 2;
+          sY = 0;
+        } else {
+          sW = imgW;
+          sH = imgW / canvasRatio;
+          sX = 0;
+          sY = (imgH - sH) / 2;
+        }
+        tCtx.drawImage(img, sX, sY, sW, sH, 0, 0, W, H);
+        frozenImg = await createImageBitmap(tempCanvas);
+
+        if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = null; }
+        
+        log('Yüklenen fotoğraf yapay zeka ile analiz ediliyor...');
+        let dets = { faceLandmarks: [] };
+        if (landmarker) {
+          await landmarker.setOptions({ runningMode: 'IMAGE' });
+          try { dets = landmarker.detect(frozenImg); } catch(e) {}
+          await landmarker.setOptions({ runningMode: 'VIDEO' });
+        }
+
+        const faces = dets.faceLandmarks || [];
+        initPoints(); 
+        if (faces.length > 0) {
+          const lm = faces[0];
+          const L = { x: lm[LEFT_IRIS[0]].x * W, y: lm[LEFT_IRIS[0]].y * H };
+          const R = { x: lm[RIGHT_IRIS[0]].x * W, y: lm[RIGHT_IRIS[0]].y * H };
+          eyes[0] = {...eyes[0], x: L.x, y: L.y};
+          eyes[1] = {...eyes[1], x: R.x, y: R.y};
+          
+          nose.x = (L.x + R.x) / 2;
+          nose.y = (L.y + R.y) / 2 + 6;
+          log('Göz odakları otomatik olarak tespit edildi.');
+        } else {
+          log('Fotoğrafta yüz algılanamadı. Manuel hizalayabilirsiniz.');
+        }
+
+        segHeights[0].x = eyes[0].x;
+        segHeights[0].y = eyes[0].y + 35;
+        segHeights[1].x = eyes[1].x;
+        segHeights[1].y = eyes[1].y + 35;
+
+        isFrozen = true;
+        btnSnap.disabled = true;
+        btnReset.disabled = false;
+        btnDL.disabled = false;
+        btnSaveSession.disabled = false;
+        btnToggleCam.disabled = true;
+        fineTuneCard.style.display = 'flex';
+        setStep(3);
+
+        selectedType = 'eye';
+        selectedIdx = 0;
+        mainCanvas.focus();
+        
+        runQualityCheck();
+        draw();
+        hideWelcome(); // Görsel yüklenince karşılama ekranını kapat
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  fileInput.value = ''; 
+});
+
+// ── Dokunmatik Ekranlar İçin Pozisyon Hesaplama Yardımcısı ────────────────
+function getTouchPos(e) {
+  if (!e.touches || e.touches.length === 0) return null;
+  const touch = e.touches[0];
+  const r = mainCanvas.getBoundingClientRect();
+  return {
+    x: (touch.clientX - r.left) * (mainCanvas.width  / r.width),
+    y: (touch.clientY - r.top)  * (mainCanvas.height / r.height)
+  };
+}
+
+// ── Pozisyon / Drag-Drop / Touch Kontrolleri (Zoom Uyumlu) ──────────────
+function canvasPos(e) {
+  const r = mainCanvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (mainCanvas.width  / r.width),
+    y: (e.clientY - r.top)  * (mainCanvas.height / r.height)
+  };
+}
+
+// Canvas pikselini, yakınlaştırılmış dünya koordinatlarına çeviren fonksiyon
+function getWorldPos(canvasCoord) {
+  return {
+    x: (canvasCoord.x - panX) / viewZoom,
+    y: (canvasCoord.y - panY) / viewZoom
+  };
+}
+
+function hit(pt, x, y, r) { return Math.hypot(pt.x-x, pt.y-y) <= r; }
+
+function selectPoint(type, idx) {
+  selectedType = type;
+  selectedIdx = idx;
+  mainCanvas.focus();
+}
+
+// Fare Sürükleme Başlangıcı
+mainCanvas.addEventListener('mousedown', e => {
+  const cp = canvasPos(e);
+  const {x, y} = getWorldPos(cp); // Yakınlaştırma oranına göre dünya koordinatı hesabı
+  
+  // Yakınlaştıkça tıklama toleransını piksel olarak sabit tutmak için (25 / viewZoom) kullanıyoruz
+  for (let i=0; i<eyes.length; i++) {
+    if (hit(eyes[i], x, y, 25 / viewZoom)) {
+      selectPoint('eye', i);
+      drag = {type:'eye', idx:i, lastX: cp.x, lastY: cp.y};
+      draw(); return;
+    }
+  }
+  if (isFrozen && hit(nose, x, y, 25 / viewZoom)) {
+    selectPoint('nose', null);
+    drag = {type:'nose', lastX: cp.x, lastY: cp.y};
+    draw(); return;
+  }
+  for (let i=0; i<refs.length; i++) {
+    if (hit(refs[i], x, y, 20 / viewZoom)) {
+      selectPoint('ref', i);
+      drag = {type:'ref', idx:i, lastX: cp.x, lastY: cp.y};
+      draw(); return;
+    }
+  }
+  for (let i=0; i<segHeights.length; i++) {
+    if (isFrozen && hit(segHeights[i], x, y, 20 / viewZoom)) {
+      selectPoint('seg', i);
+      drag = {type:'seg', idx:i, lastX: cp.x, lastY: cp.y};
+      draw(); return;
+    }
+  }
+
+  // Boş alana basıldığında resim kaydırma (Pan) başlar
+  if (isFrozen) {
+    drag = {type: 'pan', lastX: cp.x, lastY: cp.y};
+  }
+});
+
+// Fare Sürükleme Hareketi
+mainCanvas.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const cp = canvasPos(e);
+  
+  if (drag.type === 'pan') {
+    panX += (cp.x - drag.lastX);
+    panY += (cp.y - drag.lastY);
+    drag.lastX = cp.x;
+    drag.lastY = cp.y;
+    draw();
+  } else {
+    const dx = (cp.x - drag.lastX) * dragSens / viewZoom;
+    const dy = (cp.y - drag.lastY) * dragSens / viewZoom;
+    
+    let activePt = null;
+    if (drag.type === 'eye') activePt = eyes[drag.idx];
+    else if (drag.type === 'nose') activePt = nose;
+    else if (drag.type === 'seg') activePt = segHeights[drag.idx];
+    else if (drag.type === 'ref') activePt = refs[drag.idx];
+    
+    if (activePt) {
+      activePt.x += dx;
+      activePt.y += dy;
+    }
+    
+    drag.lastX = cp.x;
+    drag.lastY = cp.y;
+    draw();
+  }
+});
+
+mainCanvas.addEventListener('mouseup',    () => { drag = null; });
+mainCanvas.addEventListener('mouseleave', () => { drag = null; });
+
+// Dokunmatik Sürükleme ve Zoom Değişkenleri
+let initialPinchDist = 0;
+let initialZoom = 1.0;
+let isPinching = false;
+let pinchCenterWorld = null;
+
+// Dokunmatik Sürükleme Başlangıcı
+mainCanvas.addEventListener('touchstart', e => {
+  // Çift parmak dokunuşu (Pinch-to-Zoom) tespiti
+  if (e.touches.length === 2 && isFrozen) {
+    isPinching = true;
+    drag = null; // aktif sürüklemeyi iptal et
+    const t1 = e.touches[0];
+    const t2 = e.touches[1];
+    initialPinchDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+    initialZoom = viewZoom;
+    
+    // Zoom merkezini dünya koordinatlarında bul
+    const r = mainCanvas.getBoundingClientRect();
+    const cx = ((t1.clientX + t2.clientX) / 2 - r.left) * (mainCanvas.width / r.width);
+    const cy = ((t1.clientY + t2.clientY) / 2 - r.top) * (mainCanvas.height / r.height);
+    pinchCenterWorld = getWorldPos({ x: cx, y: cy });
+    return;
+  }
+
+  if (e.touches.length > 1) return;
+
+  const cp = getTouchPos(e);
+  if (!cp) return;
+  const {x, y} = getWorldPos(cp);
+  
+  for (let i=0; i<eyes.length; i++) {
+    if (hit(eyes[i], x, y, 28 / viewZoom)) {
+      selectPoint('eye', i);
+      drag = {type:'eye', idx:i, lastX: cp.x, lastY: cp.y};
+      draw(); e.preventDefault(); return;
+    }
+  }
+  if (isFrozen && hit(nose, x, y, 28 / viewZoom)) {
+    selectPoint('nose', null);
+    drag = {type:'nose', lastX: cp.x, lastY: cp.y};
+    draw(); e.preventDefault(); return;
+  }
+  for (let i=0; i<refs.length; i++) {
+    if (hit(refs[i], x, y, 24 / viewZoom)) {
+      selectPoint('ref', i);
+      drag = {type:'ref', idx:i, lastX: cp.x, lastY: cp.y};
+      draw(); e.preventDefault(); return;
+    }
+  }
+  for (let i=0; i<segHeights.length; i++) {
+    if (isFrozen && hit(segHeights[i], x, y, 24 / viewZoom)) {
+      selectPoint('seg', i);
+      drag = {type:'seg', idx:i, lastX: cp.x, lastY: cp.y};
+      draw(); e.preventDefault(); return;
+    }
+  }
+
+  if (isFrozen) {
+    drag = {type: 'pan', lastX: cp.x, lastY: cp.y};
+    e.preventDefault();
+  }
+}, { passive: false });
+
+// Dokunmatik Sürükleme Hareketi
+mainCanvas.addEventListener('touchmove', e => {
+  // Pinch to Zoom işlemi
+  if (e.touches.length === 2 && isFrozen && isPinching) {
+    const t1 = e.touches[0];
+    const t2 = e.touches[1];
+    const currentDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+    if (initialPinchDist > 0) {
+      const factor = currentDist / initialPinchDist;
+      let targetZoom = initialZoom * factor;
+      targetZoom = Math.max(1.0, Math.min(5.0, targetZoom));
+      
+      const r = mainCanvas.getBoundingClientRect();
+      const cx = ((t1.clientX + t2.clientX) / 2 - r.left) * (mainCanvas.width / r.width);
+      const cy = ((t1.clientY + t2.clientY) / 2 - r.top) * (mainCanvas.height / r.height);
+      
+      viewZoom = targetZoom;
+      panX = cx - pinchCenterWorld.x * viewZoom;
+      panY = cy - pinchCenterWorld.y * viewZoom;
+      
+      if (viewZoom <= 1.0) {
+        viewZoom = 1.0;
+        panX = 0;
+        panY = 0;
+      }
+      
+      rngZoom.value = viewZoom;
+      lblZoom.textContent = viewZoom.toFixed(1) + 'x';
+      draw();
+    }
+    e.preventDefault();
+    return;
+  }
+
+  if (!drag || isPinching) return;
+  const cp = getTouchPos(e);
+  if (!cp) return;
+  
+  if (drag.type === 'pan') {
+    panX += (cp.x - drag.lastX);
+    panY += (cp.y - drag.lastY);
+    drag.lastX = cp.x;
+    drag.lastY = cp.y;
+    draw();
+  } else {
+    const dx = (cp.x - drag.lastX) * dragSens / viewZoom;
+    const dy = (cp.y - drag.lastY) * dragSens / viewZoom;
+    
+    let activePt = null;
+    if (drag.type === 'eye') activePt = eyes[drag.idx];
+    else if (drag.type === 'nose') activePt = nose;
+    else if (drag.type === 'seg') activePt = segHeights[drag.idx];
+    else if (drag.type === 'ref') activePt = refs[drag.idx];
+    
+    if (activePt) {
+      activePt.x += dx;
+      activePt.y += dy;
+    }
+    
+    drag.lastX = cp.x;
+    drag.lastY = cp.y;
+    draw();
+  }
+  e.preventDefault();
+}, { passive: false });
+
+mainCanvas.addEventListener('touchend', e => {
+  if (e.touches.length < 2) {
+    isPinching = false;
+    initialPinchDist = 0;
+  }
+  drag = null;
+});
+
+// Mouse Tekerleği ile Yakınlaştırma (Mouse konumunu merkez alır)
+mainCanvas.addEventListener('wheel', e => {
+  if (!isFrozen) return;
+  e.preventDefault();
+  
+  const zoomFactor = 1.1;
+  const cp = canvasPos(e);
+  const {x, y} = getWorldPos(cp); // Yakınlaştırma öncesi farenin denk geldiği dünya konumu
+  
+  if (e.deltaY < 0) {
+    viewZoom = Math.min(viewZoom * zoomFactor, 5.0);
+  } else {
+    viewZoom = Math.max(viewZoom / zoomFactor, 1.0);
+  }
+  
+  // Fare konumuna doğru yakınlaşmayı sürdürmek için kaydırma değerlerini güncelliyoruz
+  panX = cp.x - x * viewZoom;
+  panY = cp.y - y * viewZoom;
+  
+  if (viewZoom <= 1.05) {
+    viewZoom = 1.0;
+    panX = 0;
+    panY = 0;
+  }
+  
+  rngZoom.value = viewZoom;
+  lblZoom.textContent = viewZoom.toFixed(1) + 'x';
+  draw();
+}, { passive: false });
+
+// ── Sürgü ve Sıfırlama Düğmesi Zoom Kontrolleri ──────────────────────────────
+rngZoom.addEventListener('input', (e) => {
+  if (!isFrozen) return;
+  const targetZoom = parseFloat(e.target.value);
+  
+  // Ekranın tam ortasını merkez alacak şekilde yakınlaşır
+  const cx = mainCanvas.width / 2;
+  const cy = mainCanvas.height / 2;
+  const {x, y} = getWorldPos({x: cx, y: cy});
+  
+  viewZoom = targetZoom;
+  panX = cx - x * viewZoom;
+  panY = cy - y * viewZoom;
+  
+  if (viewZoom <= 1.0) {
+    viewZoom = 1.0;
+    panX = 0;
+    panY = 0;
+  }
+  
+  lblZoom.textContent = viewZoom.toFixed(1) + 'x';
+  draw();
+});
+
+btnResetZoom.addEventListener('click', () => {
+  viewZoom = 1.0;
+  panX = 0;
+  panY = 0;
+  rngZoom.value = 1.0;
+  lblZoom.textContent = '1.0x';
+  draw();
+});
+
+// ── Tam Ekran Yapma/Çıkma Fonksiyonu ──────────────────────────────────
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      log(`Tam ekran hatası: ${err.message}`);
+    });
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+btnFullscreen.addEventListener('click', toggleFullscreen);
+
+// Tam ekran geçiş durumuna göre tuşun etiketini ve rengini dinamik değiştiriyoruz
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement) {
+    btnFullscreen.innerHTML = '🖥️ Tam Ekrandan Çık';
+    btnFullscreen.style.background = 'rgba(239, 68, 68, 0.15)';
+    btnFullscreen.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+  } else {
+    btnFullscreen.innerHTML = '🖥️ Tam Ekran Yap';
+    btnFullscreen.style.background = 'rgba(255, 255, 255, 0.05)';
+    btnFullscreen.style.borderColor = 'var(--border-color)';
+  }
+});
+
+// Klavye Yön Tuşları ile İnce Ayar (Shift + Yön Tuşları)
+mainCanvas.addEventListener('keydown', e => {
+  if (!isFrozen) return;
+  const activePt = getSelectedPoint();
+  if (!activePt) return;
+  
+  const step = e.shiftKey ? 5 : 1;
+  let moved = true;
+  if      (e.key==='ArrowLeft')  activePt.x -= step;
+  else if (e.key==='ArrowRight') activePt.x += step;
+  else if (e.key==='ArrowUp')    activePt.y -= step;
+  else if (e.key==='ArrowDown')  activePt.y += step;
+  else moved = false;
+  
+  if (moved) { e.preventDefault(); draw(); }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.code==='Space' && !btnSnap.disabled && !isFrozen) { e.preventDefault(); btnSnap.click(); }
+});
+
+resizeCanvas();
+draw();
+</script>
+</body>
+</html>
